@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPI Generator - TLC6C5748 (Nested Collapse)</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --input-bg: #2d2d2d;
+            --input-disabled-bg: #1a1a1a;
+            --border-color: #444;
+            --text-color: #e0e0e0;
+            --accent-color: #bb86fc;
+            --success-color: #03dac6;
+            --danger-color: #cf6679;
+            --secondary-text: #a0a0a0;
+            --table-header-bg: #333;
+            --highlight-bg: #3a3a3a;
+            --terminal-green: #0f0;
+            --terminal-bg: #000;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "Consolas", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        h2 {
+            text-align: center;
+            color: var(--accent-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .control-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        label {
+            color: var(--secondary-text);
+            font-size: 0.9em;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        input, select, textarea {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-family: 'Consolas', monospace;
+            box-sizing: border-box;
+        }
+
+        input[type="checkbox"] {
+            transform: scale(1.2);
+            cursor: pointer;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+        }
+        button:hover { opacity: 0.9; }
+        .btn-add { background-color: var(--success-color); color: #000; }
+        .btn-remove { background-color: var(--danger-color); color: #000; padding: 4px 10px; font-size: 0.9em; }
+        .btn-gen { background-color: var(--accent-color); color: #000; width: 100%; font-size: 1.1em; margin-top: 10px;}
+        .btn-copy { background-color: #03dac6; color: #000; margin-left: 10px; }
+        .btn-tool { background-color: #4a4a4a; color: #fff; padding: 6px 12px; font-size: 0.85em; margin-right: 5px; border: 1px solid #666;}
+        .btn-apply { background-color: var(--accent-color); color: #000; }
+        .btn-view { background-color: #007bff; color: #fff; }
+
+        /* Segment Box */
+        .segment-box {
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            background-color: #252525;
+            transition: border-color 0.3s;
+        }
+        .segment-box.linked { border-left: 5px solid var(--success-color); }
+        
+        .segment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+            cursor: pointer; 
+            user-select: none;
+        }
+        .segment-header:hover {
+            background-color: #333; 
+            margin: -15px -15px 10px -15px; 
+            padding: 15px 15px 10px 15px;
+            border-radius: 6px 6px 0 0;
+        }
+
+        .segment-title { 
+            color: var(--accent-color); 
+            font-weight: bold; 
+            font-size: 1.1em; 
+            display: flex;
+            align-items: center;
+        }
+        .segment-arrow {
+            display: inline-block;
+            margin-right: 10px;
+            transition: transform 0.2s;
+            font-size: 0.8em;
+        }
+        .segment-header.open .segment-arrow { transform: rotate(90deg); }
+
+        .segment-body {
+            display: none; 
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #444;
+        }
+        .segment-body.open { display: block; }
+
+        /* --- Field Builder Layout --- */
+        .field-builder {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            border: 1px solid #333;
+            overflow-x: auto;
+        }
+
+        /* Bulk Tool Bar */
+        .bulk-tool-bar {
+            background: #252526;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* --- Grid View Styles (3x16 Matrix) --- */
+        .field-grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* 3 Columns: B, G, R */
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .field-grid-item {
+            background: #2d2d2d;
+            border: 1px solid #444;
+            padding: 8px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .field-grid-label {
+            font-weight: bold;
+            margin-right: 10px;
+            min-width: 40px;
+            text-align: center;
+        }
+        .lbl-B { color: #55aaff; } /* Blue */
+        .lbl-G { color: #55ff55; } /* Green */
+        .lbl-R { color: #ff5555; } /* Red */
+
+        .field-grid-item input {
+            flex: 1;
+            background: #111;
+            border: 1px solid #555;
+            color: var(--success-color);
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* --- List View Styles --- */
+        .field-header-row {
+            display: flex;
+            background: var(--table-header-bg);
+            padding: 8px 5px;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            min-width: 800px;
+            font-weight: bold;
+            color: var(--secondary-text);
+            font-size: 0.9em;
+        }
+
+        .field-row {
+            display: flex;
+            align-items: center;
+            padding: 5px;
+            border-bottom: 1px solid #333;
+            min-width: 800px;
+        }
+        .field-row:hover { background-color: #2a2a2a; }
+
+        .col-action { flex: 0 0 60px; text-align: center; }
+        .col-name   { flex: 1; margin-right: 15px; } 
+        .col-bits   { flex: 0 0 100px; margin-right: 15px; }
+        .col-val    { flex: 0 0 200px; margin-right: 15px; }
+
+        .field-row input { width: 100%; }
+
+        /* --- Preview & Output --- */
+        .preview-box {
+            margin-top: 15px;
+            background-color: var(--terminal-bg);
+            border: 1px solid #444;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: 'Consolas', monospace;
+            color: var(--terminal-green);
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+        .preview-box.active { display: block; }
+
+        textarea.output-area {
+            height: 500px;
+            width: 100%;
+            white-space: pre;
+            font-size: 14px;
+            line-height: 1.5;
+            background-color: var(--terminal-bg);
+            color: var(--terminal-green);
+            border: 1px solid #444;
+        }
+
+        /* --- Analysis Table --- */
+        .analysis-container {
+            height: 500px;
+            overflow-y: auto;
+            background-color: var(--terminal-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0;
+        }
+        
+        .analysis-wrapper { margin-top: 0; }
+        .analysis-header {
+            background-color: #222; padding: 10px 15px; border: 1px solid #444; border-radius: 4px;
+            cursor: pointer; color: var(--secondary-text); font-weight: bold; display: flex; align-items: center;
+        }
+        .analysis-header:hover { background-color: #333; }
+        .analysis-body {
+            display: none; height: 500px; overflow-y: auto; background-color: var(--terminal-bg);
+            border: 1px solid #444; border-top: none; border-radius: 0 0 4px 4px; padding: 0;
+        }
+        .analysis-body.open { display: block; }
+
+        /* --- Individual Section Toggles (New) --- */
+        .analysis-section-title {
+            padding: 8px 12px;
+            background: #2a2a2a;
+            color: #fff;
+            font-weight: bold;
+            font-size: 0.95em;
+            border-top: 1px solid #444;
+            border-bottom: 1px solid #444;
+            /* Sticky Removed to avoid overlap issues when collapsing */
+            /* position: sticky; top: 0; z-index: 20; */
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .analysis-section-title:hover {
+            background-color: #333;
+        }
+        .sub-section-body {
+            display: block;
+        }
+        .sub-section-body.collapsed {
+            display: none;
+        }
+        .sub-arrow {
+            font-size: 0.8em;
+            color: var(--accent-color);
+        }
+
+        .analysis-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+            font-family: 'Consolas', monospace;
+            color: var(--terminal-green);
+        }
+
+        .analysis-table th {
+            background-color: #1a1a1a;
+            color: #aaa;
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #444;
+        }
+
+        .analysis-table td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #333;
+            vertical-align: top;
+        }
+
+        .analysis-table tr:hover { background-color: #111; }
+
+        .header-val   { font-weight: bold; }
+        .header-desc  { color: #888; font-size: 0.85em; font-style: italic;}
+        .byte-idx { color: #888; width: 60px; }
+        .byte-hex { font-weight: bold; width: 60px; }
+        .comp-padding { color: #555; font-style: italic; }
+        .comp-field { color: var(--terminal-green); }
+        .comp-split { margin: 0 5px; color: #444; }
+
+        .status-bar { color: var(--secondary-text); margin-top: 5px; }
+        .warning { color: var(--danger-color); font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>SPI Generator (TLC6C5748 Final)</h2>
+
+    <div class="card">
+        <div class="control-row">
+            <div style="flex: 1;">
+                <label>SPI_MODE</label>
+                <select id="spiMode">
+                    <option value="0">0: tlc6c5748</option>
+                </select>
+            </div>
+            
+            <div style="flex: 2;"></div> <div style="flex: 1; text-align: right; align-self: flex-end;">
+                <button class="btn-add" onclick="addSegment()">+ 新增段數 (Add)</button>
+            </div>
+        </div>
+        <div class="status-bar">
+            <span id="totalDataUsage">目前資料區使用量: 0 / 752 Bytes</span>
+            <span id="segmentCountDisplay">段數: 0 (Max 7)</span>
+        </div>
+    </div>
+
+    <div id="segmentsList"></div>
+
+    <div class="card">
+        <button class="btn-gen" onclick="generateOutput()">生成 SPI 資料 (Generate)</button>
+        
+        <div style="display: flex; gap: 20px; margin-top: 20px; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 400px;">
+                <h3 style="color: var(--secondary-text); margin: 0 0 10px 0;">Tx Data (Hex Output)</h3>
+                <textarea id="outputArea" class="output-area" readonly placeholder="產生的 Hex 資料 (黑底綠字)..."></textarea>
+                <button class="btn-copy" onclick="copyToClipboard('outputArea')" style="margin: 5px 0 0 0;">複製 Tx</button>
+            </div>
+            
+            <div style="flex: 1.5; min-width: 600px;">
+                <div class="analysis-wrapper">
+                    <div class="analysis-header" onclick="toggleAnalysis()">
+                        <span id="analysis-arrow" style="margin-right:10px;">▶</span> 
+                        資料結構解析 (Structure Analyzer)
+                    </div>
+                    <div id="analysisArea" class="analysis-body">
+                        <div style="padding: 20px; text-align: center; color: #0f0;">
+                            尚未生成資料。<br>請點擊「生成 SPI 資料」按鈕。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let segments = [];
+    const MAX_DATA_BYTES = 752; 
+    const HEADER_SIZE = 32;
+    let bulkState = {}; 
+
+    window.onload = function() {
+        addSegment();
+    };
+
+    function toggleAnalysis() {
+        const body = document.getElementById('analysisArea');
+        const arrow = document.getElementById('analysis-arrow');
+        if (body.classList.contains('open')) {
+            body.classList.remove('open');
+            arrow.textContent = '▶';
+        } else {
+            body.classList.add('open');
+            arrow.textContent = '▼';
+        }
+    }
+
+    // --- 新增: 處理內部區塊的收折 ---
+    function toggleSubSection(headerElement) {
+        const body = headerElement.nextElementSibling;
+        const arrow = headerElement.querySelector('.sub-arrow');
+        
+        if (body.classList.contains('collapsed')) {
+            body.classList.remove('collapsed');
+            arrow.textContent = '▼';
+        } else {
+            body.classList.add('collapsed');
+            arrow.textContent = '▶';
+        }
+    }
+
+    function addSegment() {
+        if (segments.length >= 7) {
+            alert("最多只能新增 7 個段數 (0~6)");
+            return;
+        }
+
+        const id = Date.now();
+        segments.push({
+            id: id,
+            repeat: 1, 
+            bits: 0,
+            dataHex: "",
+            manualBits: false,
+            linkTo: -1,
+            useBuilder: false,
+            fieldsCollapsed: true, 
+            showPreview: true,
+            isGridView: false, 
+            inputFormat: 'hex', // 'hex' or 'dec'
+            fields: [] 
+        });
+        
+        bulkState[segments.length - 1] = { target: 'ALL', color: 'ALL', value: '' };
+        renderSegments();
+    }
+
+    function removeSegment(index) {
+        if (confirm("確定要刪除此段嗎？")) {
+            segments.forEach(s => {
+                if (s.linkTo === index) s.linkTo = -1;
+                else if (s.linkTo > index) s.linkTo -= 1;
+            });
+            segments.splice(index, 1);
+            bulkState = {}; 
+            renderSegments();
+        }
+    }
+
+    function updateAllPadding() {
+        segments.forEach((seg, idx) => {
+            if(seg.useBuilder) recalcBuilderHex(idx);
+        });
+    }
+
+    function syncSegmentData(targetIndex, sourceIndex) {
+        const src = segments[sourceIndex];
+        const tgt = segments[targetIndex];
+
+        tgt.repeat = src.repeat;
+        tgt.bits = src.bits;
+        tgt.dataHex = src.dataHex;
+        tgt.manualBits = src.manualBits;
+        tgt.useBuilder = src.useBuilder;
+        tgt.fields = JSON.parse(JSON.stringify(src.fields));
+        tgt.isGridView = src.isGridView;
+        tgt.inputFormat = src.inputFormat; 
+    }
+
+    function updateSegment(index, field, value, subIndex = null) {
+        let seg = segments[index];
+        let shouldRender = false; 
+
+        if (field === 'link') {
+            seg.linkTo = parseInt(value);
+            if(seg.linkTo !== -1) syncSegmentData(index, seg.linkTo);
+            shouldRender = true; 
+        }
+        else if (seg.linkTo === -1) {
+            
+            if (field === 'useBuilder') {
+                seg.useBuilder = value; 
+                if (seg.useBuilder && seg.fields.length === 0) {
+                    addFieldToSegment(index);
+                    return;
+                }
+                if (value) seg.fieldsCollapsed = false;
+                shouldRender = true; 
+            }
+            else if (field === 'toggleCollapse') {
+                seg.fieldsCollapsed = !seg.fieldsCollapsed;
+                shouldRender = true; 
+            }
+            else if (field === 'toggleView') {
+                seg.isGridView = !seg.isGridView;
+                shouldRender = true; 
+            }
+            else if (field === 'changeFormat') {
+                const oldFmt = seg.inputFormat;
+                const newFmt = value;
+                if (oldFmt !== newFmt) {
+                    seg.fields.forEach(f => {
+                        let valStr = f.value.trim();
+                        if(!valStr) return;
+                        let intVal = 0;
+                        if(oldFmt === 'hex') intVal = parseInt(valStr, 16);
+                        else intVal = parseInt(valStr, 10);
+
+                        if(!isNaN(intVal)) {
+                            if(newFmt === 'hex') f.value = intVal.toString(16).toUpperCase();
+                            else f.value = intVal.toString(10);
+                        }
+                    });
+                    seg.inputFormat = newFmt;
+                    const bulkInput = document.getElementById(`bulk-value-${index}`);
+                    if(bulkInput) bulkInput.placeholder = (newFmt==='hex') ? "Hex" : "Dec";
+                    
+                    recalcBuilderHex(index);
+                    shouldRender = true; 
+                }
+            }
+            else if (field === 'showPreview') {
+                seg.showPreview = value;
+                const previewEl = document.getElementById(`preview-box-${index}`);
+                if (previewEl) {
+                    if (value) previewEl.classList.add('active');
+                    else previewEl.classList.remove('active');
+                }
+            }
+            else if (field.startsWith('bulk-')) {
+                if(!bulkState[index]) bulkState[index] = { target: 'ALL', color: 'ALL', value: '' };
+                if (field === 'bulk-target') bulkState[index].target = value;
+                if (field === 'bulk-color') bulkState[index].color = value;
+                if (field === 'bulk-value') bulkState[index].value = value;
+            }
+            else if (seg.useBuilder) {
+                if (field === 'field-name') seg.fields[subIndex].name = value;
+                if (field === 'field-bits') {
+                    seg.fields[subIndex].bits = parseInt(value) || 0;
+                    recalcBuilderHex(index);
+                }
+                if (field === 'field-value') {
+                    seg.fields[subIndex].value = value;
+                    recalcBuilderHex(index);
+                }
+            } 
+            else {
+                if (field === 'dataHex') {
+                    let clean = value.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+                    seg.dataHex = clean;
+                    let byteCount = Math.ceil(clean.length / 2);
+                    
+                    updateInputValue(`seg-bytes-${index}`, byteCount);
+                    if (!seg.manualBits) {
+                        seg.bits = byteCount * 8;
+                        updateInputValue(`seg-bits-${index}`, seg.bits);
+                    }
+                }
+            }
+
+            if (field === 'bits') {
+                seg.bits = parseInt(value) || 0;
+                seg.manualBits = true;
+            } 
+            else if (field === 'repeat') {
+                let r = parseInt(value);
+                if (isNaN(r) || r < 1) r = 1;
+                if (r > 255) r = 255; 
+                seg.repeat = r;
+
+                const currentInput = document.getElementById(`seg-repeat-${index}`);
+                if (currentInput && parseInt(currentInput.value) !== r) {
+                    currentInput.value = r;
+                }
+            }
+        }
+
+        updateTotalUsage();
+
+        segments.forEach((otherSeg, otherIdx) => {
+            if (otherSeg.linkTo === index) {
+                syncSegmentData(otherIdx, index);
+                
+                let elRepeat = document.getElementById(`seg-repeat-${otherIdx}`);
+                if(elRepeat) elRepeat.value = segments[otherIdx].repeat;
+                
+                let elBits = document.getElementById(`seg-bits-${otherIdx}`);
+                if(elBits) elBits.value = segments[otherIdx].bits;
+                
+                let elBytes = document.getElementById(`seg-bytes-${otherIdx}`);
+                if(elBytes) elBytes.value = Math.ceil(segments[otherIdx].dataHex.length / 2);
+
+                let elData = document.getElementById(`seg-data-${otherIdx}`);
+                if(elData) elData.value = segments[otherIdx].dataHex;
+                
+                let elPreview = document.getElementById(`preview-content-${otherIdx}`);
+                if(elPreview) elPreview.textContent = formatBytesSimple(segments[otherIdx].dataHex);
+            }
+        });
+
+        if (shouldRender) {
+            renderSegments();
+        }
+    }
+
+    function applyBulkValue(index) {
+        const targetSelect = document.getElementById(`bulk-target-${index}`);
+        const colorSelect = document.getElementById(`bulk-color-${index}`);
+        const valueInput = document.getElementById(`bulk-value-${index}`);
+        
+        if(!targetSelect || !valueInput) return;
+
+        const target = targetSelect.value;
+        const color = colorSelect.value;
+        const val = valueInput.value.trim();
+
+        if(!val) {
+            alert("請輸入數值");
+            return;
+        }
+
+        bulkState[index] = { target: target, color: color, value: val };
+
+        segments[index].fields.forEach((f, i) => {
+            let typeMatch = false;
+            let colorMatch = false;
+
+            if (f.bits === 1 && f.name.includes("Latch Select")) {
+                return; // SKIP
+            }
+
+            const isChannel = /^[BGR]\d+$/.test(f.name);
+            
+            if(target === 'ALL') {
+                typeMatch = true;
+            } else if (target === 'CHANNEL') {
+                if (isChannel) typeMatch = true;
+                if (f.name.includes('DC') || f.name.includes('GS')) typeMatch = true;
+            } else {
+                if (f.name.includes(target)) typeMatch = true;
+            }
+
+            if (color === 'ALL') {
+                colorMatch = true;
+            } else {
+                const startChar = f.name.charAt(0);
+                if (startChar === color || f.name.includes(colorMap[color])) {
+                    colorMatch = true;
+                }
+            }
+
+            if(typeMatch && colorMatch) {
+                f.value = val;
+            }
+        });
+
+        recalcBuilderHex(index);
+        renderSegments();
+    }
+
+    const colorMap = {
+        'B': 'Blue',
+        'G': 'Green',
+        'R': 'Red'
+    };
+
+    function addFieldToSegment(segIndex, name="", bits=8, val="0") {
+        segments[segIndex].fields.push({ name: name, bits: bits, value: val });
+        segments[segIndex].fieldsCollapsed = false;
+        renderSegments();
+    }
+
+    function removeField(segIndex, fieldIdx) {
+        segments[segIndex].fields.splice(fieldIdx, 1);
+        recalcBuilderHex(segIndex);
+        renderSegments();
+    }
+
+    function loadTemplate(segIndex, type) {
+        let newFields = [];
+        const fmt = segments[segIndex].inputFormat;
+        const val7F = (fmt === 'hex') ? "7F" : "127";
+        const val96 = (fmt === 'hex') ? "96" : "150";
+        const valFFFF = (fmt === 'hex') ? "FFFF" : "65535";
+
+        if (type === '5748_CTRL') {
+            newFields.push({ name: "[Bit 768] Latch Select (1=Control)", bits: 1, value: "1" });
+            newFields.push({ name: "[Bit 767-760] Command (96h)", bits: 8, value: val96 });
+            newFields.push({ name: "[Bit 759-371] Padding (Zero)", bits: 389, value: "0" });
+            newFields.push({ name: "[Bit 370-366] FC", bits: 5, value: "0" });
+            
+            newFields.push({ name: "[Bit 365-359] BC Blue", bits: 7, value: val7F });
+            newFields.push({ name: "[Bit 358-352] BC Green", bits: 7, value: val7F });
+            newFields.push({ name: "[Bit 351-345] BC Red", bits: 7, value: val7F });
+
+            newFields.push({ name: "[Bit 344-342] MC Blue", bits: 3, value: "0" });
+            newFields.push({ name: "[Bit 341-339] MC Green", bits: 3, value: "0" });
+            newFields.push({ name: "[Bit 338-336] MC Red", bits: 3, value: "0" });
+
+            for(let i=15; i>=0; i--) {
+                newFields.push({ name: `B${i}`, bits: 7, value: val7F });
+                newFields.push({ name: `G${i}`, bits: 7, value: val7F });
+                newFields.push({ name: `R${i}`, bits: 7, value: val7F });
+            }
+
+        } else if (type === '5748_GS') {
+            newFields.push({ name: "[Bit 768] Latch Select (0=GS)", bits: 1, value: "0" });
+            for(let i=15; i>=0; i--) {
+                newFields.push({ name: `B${i}`, bits: 16, value: valFFFF });
+                newFields.push({ name: `G${i}`, bits: 16, value: valFFFF });
+                newFields.push({ name: `R${i}`, bits: 16, value: valFFFF });
+            }
+        }
+        segments[segIndex].fields = newFields;
+        segments[segIndex].fieldsCollapsed = false; 
+        segments[segIndex].isGridView = true; 
+        recalcBuilderHex(segIndex);
+        renderSegments();
+    }
+
+    function recalcBuilderHex(segIndex) {
+        let seg = segments[segIndex];
+        let totalBits = 0;
+        let bitStream = "";
+        
+        // FIXED SETTINGS
+        const bitPadMode = 'End';
+        const bytePadMode = 'Append'; 
+        const doSwap = true;
+
+        seg.fields.forEach(f => {
+            let val = BigInt(0);
+            try {
+                let vStr = f.value.trim();
+                if(!vStr) vStr = "0";
+                
+                if (seg.inputFormat === 'dec') {
+                    val = BigInt(vStr);
+                } else {
+                    if(vStr.toLowerCase().startsWith("0x")) val = BigInt(vStr);
+                    else val = BigInt("0x" + vStr.replace(/[^0-9A-Fa-f]/g, '')); 
+                }
+            } catch(e) { val = BigInt(0); }
+
+            let bits = f.bits;
+            totalBits += bits;
+            
+            let bin = val.toString(2);
+            while(bin.length < bits) bin = "0" + bin;
+            if(bin.length > bits) bin = bin.slice(bin.length - bits);
+            
+            bitStream += bin;
+        });
+
+        let remainder = bitStream.length % 8;
+        if (remainder !== 0) {
+            let padding = 8 - remainder;
+            if (bitPadMode === 'Start') bitStream = "0".repeat(padding) + bitStream;
+            else bitStream = bitStream + "0".repeat(padding);
+        }
+
+        let byteLen = bitStream.length / 8;
+        if (byteLen % 2 !== 0) {
+            if (bytePadMode === 'Prepend') bitStream = "00000000" + bitStream;
+            else bitStream = bitStream + "00000000";
+        }
+
+        let hexArr = [];
+        for (let i = 0; i < bitStream.length; i += 8) {
+            let byteBin = bitStream.substr(i, 8);
+            let byteVal = parseInt(byteBin, 2);
+            let byteHex = byteVal.toString(16).toUpperCase();
+            if (byteHex.length < 2) byteHex = "0" + byteHex;
+            hexArr.push(byteHex);
+        }
+
+        if (doSwap) {
+            for (let i = 0; i < hexArr.length; i += 2) {
+                if (i + 1 < hexArr.length) {
+                    let temp = hexArr[i];
+                    hexArr[i] = hexArr[i+1];
+                    hexArr[i+1] = temp;
+                }
+            }
+        }
+
+        seg.dataHex = hexArr.join("");
+        
+        if (!seg.manualBits) {
+            seg.bits = totalBits; 
+        }
+        
+        updateInputValue(`seg-bytes-${segIndex}`, Math.ceil(hexArr.length / 2));
+        updateInputValue(`seg-bits-${segIndex}`, seg.bits);
+
+        const previewEl = document.getElementById(`preview-content-${segIndex}`);
+        if(previewEl) {
+            previewEl.textContent = formatBytesSimple(seg.dataHex);
+        }
+    }
+
+    function formatBytesSimple(hexStr) {
+        let out = "";
+        for(let i=0; i<hexStr.length; i+=2) {
+            out += hexStr.substr(i, 2) + " ";
+            if ( (i/2 + 1) % 16 === 0 ) out += "\n";
+        }
+        return out;
+    }
+
+    function updateInputValue(elementId, val) {
+        const el = document.getElementById(elementId);
+        if (el) el.value = val;
+    }
+
+    function updateTotalUsage() {
+        let totalBytes = 0;
+        segments.forEach(seg => {
+            totalBytes += Math.ceil(seg.dataHex.length / 2);
+        });
+
+        const statusEl = document.getElementById('totalDataUsage');
+        statusEl.textContent = `目前資料區使用量: ${totalBytes} / ${MAX_DATA_BYTES} Bytes`;
+        if (totalBytes > MAX_DATA_BYTES) {
+            statusEl.classList.add('warning');
+            statusEl.textContent += " (已超出容量！)";
+        } else {
+            statusEl.classList.remove('warning');
+        }
+    }
+
+    function renderSegments() {
+        const container = document.getElementById('segmentsList');
+        container.innerHTML = "";
+        
+        segments.forEach((seg, index) => {
+            const byteLen = Math.ceil(seg.dataHex.length / 2);
+            const isLinked = seg.linkTo !== -1;
+            
+            let sourceOptions = `<option value="-1" ${!isLinked ? 'selected' : ''}>自定義 (Custom)</option>`;
+            segments.forEach((s, i) => {
+                if (i !== index) {
+                    sourceOptions += `<option value="${i}" ${seg.linkTo === i ? 'selected' : ''}>與段數 ${i} 一樣</option>`;
+                }
+            });
+
+            const disabledAttr = isLinked ? "disabled" : "";
+            const boxClass = isLinked ? "segment-box linked" : "segment-box";
+            const statusBadge = isLinked ? `<span class="sync-badge" style="display:inline-block">🔗 同步自 Seg ${seg.linkTo}</span>` : "";
+
+            let contentHtml = "";
+            if (seg.useBuilder && !isLinked) {
+                
+                let fieldRender = "";
+                if(seg.isGridView) {
+                    let gridItems = seg.fields.map((f, fIdx) => {
+                        let lblClass = "";
+                        if(f.name.startsWith('B')) lblClass = "lbl-B";
+                        else if(f.name.startsWith('G')) lblClass = "lbl-G";
+                        else if(f.name.startsWith('R')) lblClass = "lbl-R";
+
+                        return `
+                            <div class="field-grid-item">
+                                <span class="field-grid-label ${lblClass}" title="${f.name}">${f.name}</span>
+                                <input type="text" value="${f.value}" 
+                                    oninput="updateSegment(${index}, 'field-value', this.value, ${fIdx})">
+                            </div>
+                        `;
+                    }).join("");
+                    
+                    fieldRender = `<div class="field-grid-container">${gridItems}</div>`;
+                } else {
+                    let rows = seg.fields.map((f, fIdx) => `
+                        <div class="field-row">
+                            <div class="col-action">
+                                <button class="btn-remove" onclick="removeField(${index}, ${fIdx})">×</button>
+                            </div>
+                            <div class="col-name">
+                                <input type="text" value="${f.name}" placeholder="欄位名稱" 
+                                    oninput="updateSegment(${index}, 'field-name', this.value, ${fIdx})">
+                            </div>
+                            <div class="col-bits">
+                                <input type="number" value="${f.bits}" placeholder="Bits" 
+                                    oninput="updateSegment(${index}, 'field-bits', this.value, ${fIdx})">
+                            </div>
+                            <div class="col-val">
+                                <input type="text" value="${f.value}" placeholder="Hex" 
+                                    oninput="updateSegment(${index}, 'field-value', this.value, ${fIdx})">
+                            </div>
+                        </div>
+                    `).join("");
+                    
+                    fieldRender = `
+                        <div class="field-header-row">
+                            <div class="col-action">刪除</div>
+                            <div class="col-name">欄位名稱 (Name)</div>
+                            <div class="col-bits">Bits</div>
+                            <div class="col-val">數值 (${seg.inputFormat==='hex'?'Hex':'Dec'})</div>
+                        </div>
+                        ${rows}
+                    `;
+                }
+
+                const previewClass = seg.showPreview ? "preview-box active" : "preview-box";
+                const formattedPreview = formatBytesSimple(seg.dataHex);
+                
+                const bState = bulkState[index] || { target: 'ALL', color: 'ALL', value: '' };
+
+                contentHtml = `
+                    <div class="field-builder">
+                        <div class="bulk-tool-bar">
+                            <span style="color:var(--accent-color); font-weight:bold;">批量設定 (Bulk Set):</span>
+                            
+                            <select id="bulk-target-${index}" style="width:150px;" onchange="updateSegment(${index}, 'bulk-target', this.value)">
+                                <option value="ALL" ${bState.target=='ALL'?'selected':''}>全部 (All)</option>
+                                <option value="CHANNEL" ${bState.target=='CHANNEL'?'selected':''}>DC/GS Channels (B,G,R)</option>
+                                <option value="BC" ${bState.target=='BC'?'selected':''}>Brightness (BC)</option>
+                                <option value="MC" ${bState.target=='MC'?'selected':''}>Max Current (MC)</option>
+                            </select>
+
+                            <select id="bulk-color-${index}" style="width:120px;" onchange="updateSegment(${index}, 'bulk-color', this.value)">
+                                <option value="ALL" ${bState.color=='ALL'?'selected':''}>全部 (All)</option>
+                                <option value="B" ${bState.color=='B'?'selected':''}>Blue Only</option>
+                                <option value="G" ${bState.color=='G'?'selected':''}>Green Only</option>
+                                <option value="R" ${bState.color=='R'?'selected':''}>Red Only</option>
+                            </select>
+
+                            <input type="text" id="bulk-value-${index}" placeholder="${seg.inputFormat==='hex'?'Hex':'Dec'}" style="width:80px;" 
+                                   value="${bState.value}" oninput="updateSegment(${index}, 'bulk-value', this.value)">
+                            
+                            <button class="btn-tool btn-apply" onclick="applyBulkValue(${index})">套用 (Apply)</button>
+                        </div>
+
+                        <div style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <button class="btn-tool" onclick="addFieldToSegment(${index})">+ 欄位</button>
+                                <button class="btn-tool" onclick="loadTemplate(${index}, '5748_CTRL')">5748 Control (Matrix)</button>
+                                <button class="btn-tool" onclick="loadTemplate(${index}, '5748_GS')">5748 GS (Matrix)</button>
+                            </div>
+                            <div style="display:flex; gap:15px; align-items:center;">
+                                <label style="margin-right:10px;">
+                                    數值格式 (Format):
+                                    <select onchange="updateSegment(${index}, 'changeFormat', this.value)">
+                                        <option value="hex" ${seg.inputFormat==='hex'?'selected':''}>Hex (16進位)</option>
+                                        <option value="dec" ${seg.inputFormat==='dec'?'selected':''}>Decimal (10進位)</option>
+                                    </select>
+                                </label>
+
+                                <button class="btn-tool btn-view" onclick="updateSegment(${index}, 'toggleView')">
+                                    ${seg.isGridView ? '切換列表 (List View)' : '切換矩陣 (Matrix View)'}
+                                </button>
+                                <label style="cursor:pointer; display:flex; align-items:center; margin:0;">
+                                    <input type="checkbox" ${seg.showPreview ? 'checked' : ''} onchange="updateSegment(${index}, 'showPreview', this.checked)">
+                                    <span style="margin-left:5px; color:var(--success-color);">顯示即時預覽</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        ${fieldRender}
+
+                        <div id="preview-box-${index}" class="${previewClass}">
+                            <div style="border-bottom:1px solid #333; margin-bottom:5px; padding-bottom:5px; color:#aaa;">HEX Preview (Formatted):</div>
+                            <div id="preview-content-${index}">${formattedPreview}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                contentHtml = `
+                    <label>資料內容 (Hex, 自動補齊)</label>
+                    <textarea id="seg-data-${index}" rows="3" placeholder="例如: AA BB CC..." 
+                              oninput="updateSegment(${index}, 'dataHex', this.value)" ${disabledAttr}>${seg.dataHex}</textarea>
+                `;
+            }
+
+            const builderCheckbox = !isLinked ? `
+                <div style="margin-top: 10px;">
+                    <label style="display:inline-flex; align-items:center;">
+                        <input type="checkbox" ${seg.useBuilder ? 'checked' : ''} onchange="updateSegment(${index}, 'useBuilder', this.checked)">
+                        <span style="margin-left:8px; color: var(--accent-color);">啟用欄位建構模式 (Field Builder)</span>
+                    </label>
+                </div>
+            ` : "";
+
+            const headerClass = seg.fieldsCollapsed ? "segment-header" : "segment-header open";
+            const bodyClass = seg.fieldsCollapsed ? "segment-body" : "segment-body open";
+
+            const html = `
+                <div class="${boxClass}">
+                    <div id="seg-header-${index}" class="${headerClass}" onclick="updateSegment(${index}, 'toggleCollapse', null)">
+                        <div>
+                            <span class="segment-title">
+                                <span class="segment-arrow">▶</span> 
+                                SPI_段數 ${index}
+                            </span>
+                            ${statusBadge}
+                        </div>
+                        <button class="btn-remove" onclick="event.stopPropagation(); removeSegment(${index})">刪除</button>
+                    </div>
+                    
+                    <div class="control-row">
+                        <div style="flex: 1;">
+                            <label>資料重複次數 (Repeat, Min 1, Max 255)</label>
+                            <input type="number" id="seg-repeat-${index}" value="${seg.repeat}" min="1" max="255"
+                                   oninput="updateSegment(${index}, 'repeat', this.value)" ${disabledAttr}>
+                        </div>
+                        <div style="flex: 1;">
+                            <label>資料 Bits 數 (Bits Length)</label>
+                            <input type="number" id="seg-bits-${index}" value="${seg.bits}" 
+                                   oninput="updateSegment(${index}, 'bits', this.value)" ${disabledAttr}>
+                        </div>
+                        <div style="flex: 0.5;">
+                            <label>資料 Bytes</label>
+                            <input type="text" id="seg-bytes-${index}" value="${byteLen}" disabled style="background: #333; border: none;">
+                        </div>
+                    </div>
+                    
+                    <div id="seg-body-${index}" class="${bodyClass}">
+                        <div class="control-row" style="background: #222; padding: 10px; border-radius: 4px;">
+                            <label style="margin-right: 10px;">資料來源 (Source):</label>
+                            <select onchange="updateSegment(${index}, 'link', this.value)" style="flex:1;">
+                                ${sourceOptions}
+                            </select>
+                        </div>
+                        
+                        ${builderCheckbox}
+                        ${contentHtml}
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        });
+
+        updateTotalUsage();
+        document.getElementById('segmentCountDisplay').textContent = `段數: ${segments.length} (Max 7)`;
+    }
+
+    function generateOutput() {
+        let totalDataBytes = segments.reduce((acc, seg) => acc + Math.ceil(seg.dataHex.length / 2), 0);
+        if (totalDataBytes > MAX_DATA_BYTES) {
+            alert(`資料量超出限制！\n目前: ${totalDataBytes} Bytes\n上限: ${MAX_DATA_BYTES} Bytes`);
+            return;
+        }
+
+        let header = new Array(32).fill(0);
+        let grandTotal = HEADER_SIZE + totalDataBytes;
+        header[0] = (grandTotal >> 8) & 0xFF;
+        header[1] = grandTotal & 0xFF;
+        header[2] = segments.length;
+        header[3] = parseInt(document.getElementById('spiMode').value);
+
+        segments.forEach((seg, i) => {
+            let base = 4 + (i * 4);
+            header[base] = (seg.repeat >> 8) & 0xFF;
+            header[base + 1] = seg.repeat & 0xFF;
+            header[base + 2] = (seg.bits >> 8) & 0xFF;
+            header[base + 3] = seg.bits & 0xFF;
+        });
+
+        let dataBlock = [];
+        segments.forEach(seg => {
+            let hex = seg.dataHex;
+            if (hex.length % 2 !== 0) hex = "0" + hex; 
+            for (let i = 0; i < hex.length; i += 2) {
+                dataBlock.push(parseInt(hex.substr(i, 2), 16));
+            }
+        });
+
+        let finalBytes = header.concat(dataBlock);
+        document.getElementById('outputArea').value = formatBytes(finalBytes);
+
+        generateAnalysisReport(header, segments);
+    }
+
+    // --- 修改後的 generateAnalysisReport：將表格包裝在可收折的區塊中 ---
+    function generateAnalysisReport(header, segments) {
+        const analysisArea = document.getElementById('analysisArea');
+        let html = "";
+
+        // 1. Header Analysis
+        let totalLen = (header[0] << 8) | header[1];
+        
+        html += `<div class="sub-section">
+                    <div class="analysis-section-title" onclick="toggleSubSection(this)">
+                        <span>Header Analysis (0x0500 - 0x051F)</span>
+                        <span class="sub-arrow">▼</span>
+                    </div>
+                    <div class="sub-section-body">
+                        <table class="analysis-table"><tbody>`;
+        
+        html += `<tr><td>0x00-01</td><td>Total Bytes</td><td class="header-val">${totalLen}</td><td class="header-desc">Data + Header Size</td></tr>`;
+        html += `<tr><td>0x02</td><td>Segments</td><td class="header-val">${header[2]}</td><td class="header-desc">Number of Segments</td></tr>`;
+        html += `<tr><td>0x03</td><td>SPI Mode</td><td class="header-val">${header[3]}</td><td class="header-desc">Mode Selection</td></tr>`;
+
+        for(let i=0; i<segments.length; i++) {
+            let base = 4 + (i * 4);
+            let repeat = (header[base] << 8) | header[base+1];
+            let bits = (header[base+2] << 8) | header[base+3];
+            html += `<tr><td>0x${base.toString(16).padStart(2,'0')}</td><td>Seg ${i} Config</td>
+                     <td class="header-val">Rep:${repeat}, Bits:${bits}</td><td class="header-desc">Repeat Count & Bit Length</td></tr>`;
+        }
+        html += `</tbody></table>
+                    </div>
+                 </div>`; // End Header Analysis
+
+        // FIXED ANALYZER SETTINGS
+        const bitPadMode = 'End';
+        const bytePadMode = 'Append'; 
+        const doSwap = true;
+
+        segments.forEach((seg, i) => {
+            if (!seg.useBuilder) return; 
+
+            // 2. Segment X Data Analysis
+            html += `<div class="sub-section">
+                        <div class="analysis-section-title" onclick="toggleSubSection(this)">
+                            <span>Segment ${i} Data Analysis</span>
+                            <span class="sub-arrow">▼</span>
+                        </div>
+                        <div class="sub-section-body">
+                            <table class="analysis-table">
+                                <thead>
+                                    <tr>
+                                        <th>Byte Idx</th>
+                                        <th>Hex</th>
+                                        <th>Composition (Bit Owner)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>`;
+
+            let bitMap = []; 
+            
+            seg.fields.forEach(f => {
+                let val = BigInt(0);
+                try {
+                    let vStr = f.value.trim();
+                    if(!vStr) vStr = "0";
+                    // Analyze logic
+                    if (seg.inputFormat === 'dec') {
+                        val = BigInt(vStr);
+                    } else {
+                        if(vStr.toLowerCase().startsWith("0x")) val = BigInt(vStr);
+                        else val = BigInt("0x" + vStr.replace(/[^0-9A-Fa-f]/g, ''));
+                    }
+                } catch(e) { val = BigInt(0); }
+
+                let bin = val.toString(2);
+                while(bin.length < f.bits) bin = "0" + bin;
+                if(bin.length > f.bits) bin = bin.slice(bin.length - f.bits);
+
+                for(let b=0; b<bin.length; b++) {
+                    bitMap.push({ bit: bin[b], owner: f.name });
+                }
+            });
+
+            let remainder = bitMap.length % 8;
+            if (remainder !== 0) {
+                let padding = 8 - remainder;
+                if (bitPadMode === 'Start') {
+                    for(let p=0; p<padding; p++) bitMap.unshift({ bit: '0', owner: 'BitPad(Start)' });
+                } else {
+                    for(let p=0; p<padding; p++) bitMap.push({ bit: '0', owner: 'BitPad(End)' });
+                }
+            }
+
+            let byteLen = bitMap.length / 8;
+            if (byteLen % 2 !== 0) {
+                if (bytePadMode === 'Prepend') {
+                    for(let p=0; p<8; p++) bitMap.unshift({ bit: '0', owner: 'WordPad(00)' });
+                } else {
+                    for(let p=0; p<8; p++) bitMap.push({ bit: '0', owner: 'WordPad(00)' });
+                }
+            }
+
+            if (doSwap) {
+                for(let j=0; j<bitMap.length; j+=16) {
+                    if (j+16 <= bitMap.length) {
+                        let byteA = bitMap.slice(j, j+8);
+                        let byteB = bitMap.slice(j+8, j+16);
+                        for(let k=0; k<8; k++) bitMap[j+k] = byteB[k];
+                        for(let k=0; k<8; k++) bitMap[j+8+k] = byteA[k];
+                    }
+                }
+            }
+
+            for (let b = 0; b < bitMap.length; b += 8) {
+                let byteBits = bitMap.slice(b, b + 8);
+                let byteVal = 0;
+                let composition = [];
+                let currentOwner = "";
+                let currentCount = 0;
+
+                let binStr = "";
+                byteBits.forEach(x => binStr += x.bit);
+                byteVal = parseInt(binStr, 2);
+                let hexStr = byteVal.toString(16).toUpperCase().padStart(2, '0');
+
+                byteBits.forEach((bitObj, idx) => {
+                    if (bitObj.owner !== currentOwner) {
+                        if (currentOwner !== "") {
+                            composition.push({ name: currentOwner, count: currentCount });
+                        }
+                        currentOwner = bitObj.owner;
+                        currentCount = 1;
+                    } else {
+                        currentCount++;
+                    }
+                });
+                composition.push({ name: currentOwner, count: currentCount });
+
+                let compHtml = composition.map(c => {
+                    let cls = c.name.includes('Pad') ? 'comp-padding' : 'comp-field';
+                    return `<span class="${cls}">${c.name} (${c.count}b)</span>`;
+                }).join('<span class="comp-split">+</span>');
+
+                html += `<tr>
+                            <td class="byte-idx">Byte ${b/8}</td>
+                            <td class="byte-hex">${hexStr}</td>
+                            <td class="byte-desc">${compHtml}</td>
+                         </tr>`;
+            }
+            html += `</tbody></table>
+                    </div>
+                 </div>`; // End Segment Analysis
+        });
+
+        if (html === "") {
+            html = `<div style="padding:20px; text-align:center; color:#0f0;">
+                        此段未啟用「欄位建構模式」，無法進行結構解析。<br>
+                        (Enable "Field Builder" to see analysis.)
+                    </div>`;
+        }
+
+        analysisArea.innerHTML = html;
+    }
+
+    function formatBytes(bytes) {
+        let outputStr = "";
+        let lineCount = 0;
+        for (let i = 0; i < bytes.length; i++) {
+            let b = bytes[i].toString(16).toUpperCase();
+            if (b.length < 2) b = "0" + b;
+            outputStr += b;
+            lineCount++;
+            if (lineCount % 16 === 0) outputStr += "\n";
+            else if (i < bytes.length - 1) outputStr += " ";
+        }
+        return outputStr;
+    }
+
+    function copyToClipboard(id) {
+        const copyText = document.getElementById(id);
+        copyText.select();
+        navigator.clipboard.writeText(copyText.value).then(() => {
+            alert("複製成功！");
+        });
+    }
+</script>
+
+</body>
+</html>
